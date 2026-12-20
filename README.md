@@ -1,5 +1,12 @@
 # VetClinic
 
+#### Veteriner Girişi
+Kullanıcı Adı: vet  
+Şifre: 1234
+#### Sekreter Girişi
+Kullanıcı Adı: sekreter  
+Şifre: 1234
+
 VetClinic, veteriner kliniklerinin hayvan, sahip, veteriner, aşı, randevu, muayene ve tedavi kayıtlarını yönetmesini sağlayan Windows masaüstü uygulamasıdır. Projede ayrıca, girilen hayvan ve semptom bilgilerine göre olası hastalıkları sıralayan deneysel bir yapay zekâ destekli tahmin modülü bulunur.
 
 > Yapay zekâ çıktıları yalnızca karar destek amacı taşır; veteriner hekim tanısının yerine geçmez.
