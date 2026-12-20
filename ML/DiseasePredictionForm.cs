@@ -85,9 +85,9 @@ public sealed class DiseasePredictionForm : Form
         _genderCombo.SelectedIndex = 0;
 
         ConfigureNumber(_ageInput, 0, 100, 2);
-        ConfigureNumber(_weightInput, 0.01M, 100000, 2);
-        ConfigureNumber(_temperatureInput, 0.01M, 50, 1);
-        ConfigureNumber(_heartRateInput, 0.01M, 400, 0);
+        ConfigureNumber(_weightInput, 0, 100000, 2);
+        ConfigureNumber(_temperatureInput, 0, 50, 1);
+        ConfigureNumber(_heartRateInput, 0, 400, 0);
 
         for (int i = 0; i < _symptomInputs.Length; i++)
         {
