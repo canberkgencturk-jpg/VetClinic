@@ -2,6 +2,8 @@ using System.Drawing;
 using System.Globalization;
 using System.Reflection;
 using VetClinic.Animals;
+using VetClinic.Repositories;
+using VetClinic.ML;
 using VetClinic.Data;
 using VetClinic.Domain;
 
@@ -132,6 +134,12 @@ namespace VetClinic
             anaPanel.Controls.Add(menuPanel);
             Controls.Add(anaPanel);
             HayvanlariListele();
+        }
+
+        private void HastalikTahmininiGoster()
+        {
+            using var form = new DiseasePredictionForm(hayvanlar.FindAll());
+            form.ShowDialog(this);
         }
 
         private Button MenuButonu(string metin, EventHandler tiklama)
