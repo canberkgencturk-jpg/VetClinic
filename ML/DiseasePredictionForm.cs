@@ -30,6 +30,7 @@ public sealed class DiseasePredictionForm : Form
 
         Text = "VetClinic - AI Disease Prediction";
         StartPosition = FormStartPosition.CenterParent;
+        WindowState = FormWindowState.Maximized;
         Size = new Size(900, 820);
         MinimumSize = new Size(760, 650);
 
