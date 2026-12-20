@@ -1,9 +1,59 @@
 import json
+import importlib.util
+from importlib.metadata import PackageNotFoundError, version
+import subprocess
 import sys
 from pathlib import Path
 
-import joblib
+REQUIRED_PACKAGES = {
+    "pandas": "pandas",
+    "sklearn": "scikit-learn==1.6.1",
+    "joblib": "joblib",
+}
+
+
+def ensure_dependencies():
+    missing_packages = [
+        package_name
+        for module_name, package_name in REQUIRED_PACKAGES.items()
+        if importlib.util.find_spec(module_name) is None
+        or not is_compatible_version(package_name)
+    ]
+
+    if not missing_packages:
+        return
+
+    try:
+        subprocess.check_call([
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "--disable-pip-version-check",
+            *missing_packages,
+        ], stdout=subprocess.DEVNULL)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            "Eksik Python kütüphaneleri otomatik kurulamadı: "
+            + ", ".join(missing_packages)
+            + ". İnternet bağlantısını veya Python pip kurulumunu kontrol edin."
+        ) from exc
+
+
+def is_compatible_version(package_spec):
+    package_name, separator, required_version = package_spec.partition("==")
+    if not separator:
+        return True
+
+    try:
+        return version(package_name) == required_version
+    except PackageNotFoundError:
+        return False
+
+
+ensure_dependencies()
 import pandas as pd
+import joblib
 
 FEATURES = [
     "Animal_Type", "Breed", "Age", "Gender", "Weight",

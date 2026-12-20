@@ -51,6 +51,7 @@ namespace VetClinic
 
                 MenuBasligi(akis, "MUAYENE");
                 akis.Controls.Add(MenuButonu("✚  Hastalık Tanısı Koy", (s, e) => TaniFormunuGoster()));
+                akis.Controls.Add(MenuButonu("✦  AI Hastalık Tahmini", (s, e) => HastalikTahmininiGoster()));
             }
             else
             {

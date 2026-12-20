@@ -2,13 +2,9 @@
 
 This folder connects the existing WinForms application to the trained scikit-learn model.
 
-## Required model file
+## Model file
 
-Copy the trained file named `vetclinic_model.pkl` into this folder:
-
-`VetClinic/ML/vetclinic_model.pkl`
-
-The model file is not included in this source change because it must be exported from the training notebook that produced the model.
+The trained model is included as `ML/vetclinic_model.pkl`. The project file copies it to the build output automatically, so no manual copying is needed.
 
 ## Python setup
 
