@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Reflection;
 using VetClinic.Animals;
 using VetClinic.Repositories;
+using VetClinic.ML;
 
 namespace VetClinic
 {
@@ -131,12 +132,19 @@ namespace VetClinic
             secenekler.Controls.Add(MenuButonu("−  Hayvan Sil", (s, e) => HayvanSil()));
             secenekler.Controls.Add(MenuButonu("☷  Hayvanları Listele", (s, e) => HayvanlariListele()));
             secenekler.Controls.Add(MenuButonu("⌕  Hayvan Ara", (s, e) => HayvanArama()));
+            secenekler.Controls.Add(MenuButonu("✚  Hastalık Tahmini (AI)", (s, e) => HastalikTahmininiGoster()));
             menuyuAc.Click += (s, e) => secenekler.Visible = !secenekler.Visible;
 
             anaPanel.Controls.Add(contentPanel);
             anaPanel.Controls.Add(menuPanel);
             Controls.Add(anaPanel);
             HayvanlariListele();
+        }
+
+        private void HastalikTahmininiGoster()
+        {
+            using var form = new DiseasePredictionForm(hayvanlar.FindAll());
+            form.ShowDialog(this);
         }
 
         private Button MenuButonu(string metin, EventHandler tiklama)
