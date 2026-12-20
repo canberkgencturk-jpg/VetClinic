@@ -11,6 +11,7 @@ namespace VetClinic
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
+            VetClinic.Data.DatabaseHelper.VeritabaniniHazirla();
             Application.Run(new Form1());
         }
     }

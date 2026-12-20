@@ -2,7 +2,8 @@ using System.Drawing;
 using System.Globalization;
 using System.Reflection;
 using VetClinic.Animals;
-using VetClinic.Repositories;
+using VetClinic.Data;
+using VetClinic.Domain;
 
 namespace VetClinic
 {
@@ -12,7 +13,7 @@ namespace VetClinic
         private TextBox txtVetAd, txtVetSifre;
         private TextBox txtSekAd, txtSekSifre;
         private Button btnVet, btnSek;
-        private readonly Repository<Animal> hayvanlar = new(h => h.PatientId);
+        private readonly HayvanDb hayvanlar = new();
         private Panel menuPanel = null!;
         private Panel contentPanel = null!;
         private Panel gridHost = null!;
@@ -88,6 +89,25 @@ namespace VetClinic
                 return;
             }
 
+            bool girisBasarili;
+            try
+            {
+                girisBasarili = KullaniciDb.GirisKontrol(ad.Trim(), sifre, rol);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Veritabanına bağlanılamadı: " + ex.Message, "Hata",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (!girisBasarili)
+            {
+                MessageBox.Show("Kullanıcı adı veya şifre hatalı.", "Uyarı",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             AnaPencereyiAc(rol, ad);
         }
 
@@ -105,33 +125,8 @@ namespace VetClinic
             menuPanel = new Panel { Dock = DockStyle.Left, Width = 220, BackColor = Color.FromArgb(35, 48, 65) };
             contentPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(25), BackColor = Color.White };
 
-            var baslik = new Label
-            {
-                Text = "VETCLINIC\n\n" + ad,
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 12, FontStyle.Bold),
-                Dock = DockStyle.Top,
-                Height = 105,
-                Padding = new Padding(18, 18, 0, 0)
-            };
-            menuPanel.Controls.Add(baslik);
-
-            var menuyuAc = new Button { Text = "☰  HAYVAN İŞLEMLERİ", Dock = DockStyle.Top, Height = 48, FlatStyle = FlatStyle.Flat };
-            menuyuAc.FlatAppearance.BorderSize = 0;
-            menuyuAc.ForeColor = Color.White;
-            menuyuAc.BackColor = Color.FromArgb(48, 64, 84);
-            menuPanel.Controls.Add(menuyuAc);
-
-            var secenekler = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 245, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(12, 8, 8, 0) };
-            menuPanel.Controls.Add(secenekler);
-            secenekler.Visible = true;
-
-            secenekler.Controls.Add(MenuButonu("＋  Hayvan Ekle", (s, e) => HayvanFormunuGoster(false)));
-            secenekler.Controls.Add(MenuButonu("✎  Hayvan Güncelle", (s, e) => HayvanFormunuGoster(true)));
-            secenekler.Controls.Add(MenuButonu("−  Hayvan Sil", (s, e) => HayvanSil()));
-            secenekler.Controls.Add(MenuButonu("☷  Hayvanları Listele", (s, e) => HayvanlariListele()));
-            secenekler.Controls.Add(MenuButonu("⌕  Hayvan Ara", (s, e) => HayvanArama()));
-            menuyuAc.Click += (s, e) => secenekler.Visible = !secenekler.Visible;
+            aktifRol = rol;
+            MenuyuOlustur(ad);
 
             anaPanel.Controls.Add(contentPanel);
             anaPanel.Controls.Add(menuPanel);
@@ -482,6 +477,7 @@ namespace VetClinic
                 hayvanGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Yaş (ay)", DataPropertyName = "AgeMonths", Width = 85 });
                 hayvanGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Kilo (kg)", DataPropertyName = "WeightKg", Width = 85 });
                 hayvanGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Cinsiyet", DataPropertyName = "Gender", Width = 100 });
+                hayvanGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Sahibi", Width = 170 });
             }
             HayvanGridVerisiniYukle(kayitlar ?? hayvanlar.FindAll());
         }
@@ -526,9 +522,11 @@ namespace VetClinic
             hayvanGrid.DataSource = null;
             hayvanGrid.Rows.Clear();
 
+            var sahipAdlari = hayvanlar.SahipAdlari();
             foreach (var satir in kayitlar.Select(HayvanSatiri.Olustur).OrderBy(s => s.PatientId))
             {
-                hayvanGrid.Rows.Add(satir.PatientId, satir.Name, satir.Tur, satir.AgeMonths, satir.WeightKg, satir.Gender);
+                var sahipAdi = sahipAdlari.TryGetValue(satir.PatientId, out var ad) ? ad : "-";
+                hayvanGrid.Rows.Add(satir.PatientId, satir.Name, satir.Tur, satir.AgeMonths, satir.WeightKg, satir.Gender, sahipAdi);
             }
 
             if (hayvanGrid.Rows.Count > 0)
@@ -563,8 +561,7 @@ namespace VetClinic
 
         private void HayvanAra(string ifade)
         {
-            var sonuc = hayvanlar.FindAll().Where(h => h.Name.Contains(ifade, StringComparison.OrdinalIgnoreCase));
-            HayvanlariListele(sonuc, false);
+            HayvanlariListele(hayvanlar.Ara(ifade), false);
         }
 
         private void HayvanKaydet(bool guncelleme)
@@ -591,21 +588,24 @@ namespace VetClinic
                     var yeniHayvan = (Animal)Activator.CreateInstance(seciliHayvanTuru)!;
                     yeniHayvan.PatientId = hayvan.PatientId;
                     AlanDegerleriniOku(yeniHayvan);
-                    hayvanlar.Remove(hayvan.PatientId);
-                    hayvanlar.Add(yeniHayvan);
+                    hayvanlar.Update(yeniHayvan);
                 }
                 else
                 {
                     AlanDegerleriniOku(hayvan);
+                    hayvanlar.Update(hayvan);
                 }
                 MessageBox.Show("Hayvan bilgileri güncellendi.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             else
             {
+                var sahipId = SahipSec();
+                if (sahipId == null) return;
+
                 var hayvan = (Animal)Activator.CreateInstance(seciliHayvanTuru)!;
-                hayvan.PatientId = hayvanlar.FindAll().Select(h => h.PatientId).DefaultIfEmpty(0).Max() + 1;
+                hayvan.PatientId = 0; // numarayı veritabanı verir
                 AlanDegerleriniOku(hayvan);
-                hayvanlar.Add(hayvan);
+                hayvanlar.Add(hayvan, sahipId);
                 MessageBox.Show("Hayvan kaydı oluşturuldu.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
 
@@ -641,7 +641,7 @@ namespace VetClinic
                 return;
             }
 
-            var cevap = MessageBox.Show($"'{satir.Name}' adlı hayvan silinsin mi?", "Silme Onayı", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            var cevap = MessageBox.Show($"'{satir.Name}' adlı hayvan silinsin mi?\n\nBu hayvanın randevu, muayene ve aşı kayıtları da silinir.", "Silme Onayı", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (cevap == DialogResult.Yes)
             {
                 hayvanlar.Remove(satir.PatientId);
