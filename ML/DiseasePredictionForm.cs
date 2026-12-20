@@ -1,3 +1,5 @@
+using System.Drawing;
+using System.Windows.Forms;
 using System.Globalization;
 using VetClinic.Animals;
 using VetClinic.Animals.Mammals;
@@ -84,8 +86,8 @@ public sealed class DiseasePredictionForm : Form
 
         ConfigureNumber(_ageInput, 0, 100, 2);
         ConfigureNumber(_weightInput, 0.01M, 100000, 2);
-        ConfigureNumber(_temperatureInput, 20, 50, 1);
-        ConfigureNumber(_heartRateInput, 1, 400, 0);
+        ConfigureNumber(_temperatureInput, 0.01M, 50, 1);
+        ConfigureNumber(_heartRateInput, 0.01M, 400, 0);
 
         for (int i = 0; i < _symptomInputs.Length; i++)
         {
@@ -203,6 +205,13 @@ public sealed class DiseasePredictionForm : Form
         if (_animalCombo.SelectedItem is not AnimalOption option)
         {
             MessageBox.Show("Select a registered animal first.", "Missing animal",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        if (_weightInput.Value <= 0 || _temperatureInput.Value <= 0 || _heartRateInput.Value <= 0)
+        {
+            MessageBox.Show("Enter valid weight, body temperature and heart rate values.", "Invalid measurements",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
